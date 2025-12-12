@@ -167,6 +167,53 @@ export const ItemListModel = createModel(
       return true;
     }
 
+    // Marks the selected article and everything listed above it as read.
+    async function markPreviousRead(): Promise<boolean> {
+      const id = selectedId.value;
+      if (id === null) return false;
+
+      const query = buildQuery();
+      const [err] = await to(
+        api.items.mark_read({
+          folder_id: query.folder_id,
+          feed_id: query.feed_id,
+          before_id: id,
+          oldest_first: query.oldest_first,
+        }),
+      );
+      if (err) {
+        onError?.(err, "fail_update_article");
+        return false;
+      }
+      registry.refreshStats();
+
+      if (settings.values.filter.value !== "unread") {
+        // the list keeps its rows: update them in place
+        const idx = items.value.findIndex(x => x.id === id);
+        items.value = items.value.map((x, i) =>
+          i <= idx && x.status === "unread" ? { ...x, status: "read" } : x,
+        );
+        const details = item.details.value;
+        if (details?.id === id && details.status === "unread") {
+          item.details.value = { ...details, status: "read" };
+        }
+        return true;
+      }
+
+      // unread only: the marked rows are gone, continue with the next unread article
+      selectedId.value = null;
+      await load(true);
+      if (selectedId.value !== null || loading.value) return true;
+      if (items.value.length > 0) {
+        selectedId.value = items.value[0].id;
+      } else {
+        // nothing left: same as "mark all read"
+        hasMore.value = false;
+        settings.values.feed.value = null;
+      }
+      return true;
+    }
+
     function setStatus(id: number, status: ItemStatus) {
       items.value = items.value.map(i => (i.id === id ? { ...i, status } : i));
     }
@@ -245,6 +292,7 @@ export const ItemListModel = createModel(
       item,
       loadMore,
       markAllRead,
+      markPreviousRead,
       setStatus,
     };
   },

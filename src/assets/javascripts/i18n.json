@@ -289,6 +289,16 @@
     "zh": "全部标记为已读",
     "ru": "Отметить все как прочитанные"
   },
+  "mark_previous_read": {
+    "en": "Mark Previous as Read",
+    "de": "Vorherige als gelesen markieren",
+    "fr": "Marquer les précédents comme lus",
+    "es": "Marcar anteriores como leídos",
+    "ja": "ここまでを既読にする",
+    "pt": "Marcar anteriores como lidos",
+    "zh": "将之前的标记为已读",
+    "ru": "Отметить предыдущие как прочитанные"
+  },
   "website": {
     "en": "Website",
     "de": "Webseite",

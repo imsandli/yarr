@@ -263,6 +263,18 @@ func (s *SQLiteStorage) MarkItemsRead(filter model.MarkFilter) bool {
 		FeedID:   filter.FeedID,
 		Before:   filter.Before,
 	}, false)
+	if filter.BeforeID != nil {
+		// newest first: listed before = newer; oldest first: listed before = older
+		compare := ">="
+		if filter.OldestFirst {
+			compare = "<="
+		}
+		predicate += fmt.Sprintf(
+			" and (i.date, i.id) %s (select date, id from items where id = :before_id)",
+			compare,
+		)
+		args = append(args, sql.Named("before_id", *filter.BeforeID))
+	}
 	query := fmt.Sprintf(`
 		update items as i set status = %d
 		where %s and i.status != %d

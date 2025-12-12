@@ -140,6 +140,11 @@ type MarkFilter struct {
 	FeedID   *int64
 
 	Before *time.Time
+
+	// BeforeID marks the given item and every item listed before it.
+	// OldestFirst tells which sort order "before" refers to.
+	BeforeID    *int64
+	OldestFirst bool
 }
 
 type Folder struct {

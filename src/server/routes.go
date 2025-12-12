@@ -391,6 +391,10 @@ func (s *Server) handleItemList(w http.ResponseWriter, r *http.Request) {
 		if feedID, err := strconv.ParseInt(query.Get("feed_id"), 10, 64); err == nil {
 			filter.FeedID = &feedID
 		}
+		if beforeID, err := strconv.ParseInt(query.Get("before_id"), 10, 64); err == nil {
+			filter.BeforeID = &beforeID
+		}
+		filter.OldestFirst = query.Get("oldest_first") == "true"
 		s.db(r).MarkItemsRead(filter)
 		w.WriteHeader(http.StatusOK)
 	default:

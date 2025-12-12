@@ -335,6 +335,85 @@ func TestMarkItemsReadByFeed(t *testing.T) {
 	})
 }
 
+func itemID(db storage.Storage, guid string) int64 {
+	for _, item := range db.ListItems(model.ItemFilter{}, 1000, false, false) {
+		if item.GUID == guid {
+			return item.Id
+		}
+	}
+	panic(fmt.Sprintf("item %s not found", guid))
+}
+
+func TestMarkItemsReadBeforeID(t *testing.T) {
+	// marks the given item and everything listed before it:
+	// - newest first: the item and newer ones
+	// - oldest first: the item and older ones
+	var read model.ItemStatus = model.READ
+	var starred model.ItemStatus = model.STARRED
+
+	check := func(t *testing.T, db storage.Storage, status model.ItemStatus, want []string) {
+		t.Helper()
+		have := getItemGuids(db.ListItems(model.ItemFilter{Status: &status}, 10, false, false))
+		if !reflect.DeepEqual(have, want) {
+			t.Logf("want: %#v", want)
+			t.Logf("have: %#v", have)
+			t.Fail()
+		}
+	}
+
+	t.Run("newest first", func(t *testing.T) {
+		dbtest(t, func(t *testing.T, db storage.Storage) {
+			testItemsSetup(db)
+			id := itemID(db, "item121")
+			db.MarkItemsRead(model.MarkFilter{BeforeID: &id})
+			check(t, db, read, []string{
+				"item112", "item121", "item122",
+				"item211", "item011", "item012",
+			})
+			check(t, db, starred, []string{"item113", "item212", "item013"})
+		})
+	})
+
+	t.Run("oldest first", func(t *testing.T) {
+		dbtest(t, func(t *testing.T, db storage.Storage) {
+			testItemsSetup(db)
+			id := itemID(db, "item121")
+			db.MarkItemsRead(model.MarkFilter{BeforeID: &id, OldestFirst: true})
+			check(t, db, read, []string{
+				"item111", "item112", "item121", "item122",
+				"item211", "item012",
+			})
+			check(t, db, starred, []string{"item113", "item212", "item013"})
+		})
+	})
+
+	t.Run("feed, newest first", func(t *testing.T) {
+		dbtest(t, func(t *testing.T, db storage.Storage) {
+			scope := testItemsSetup(db)
+			id := itemID(db, "item112")
+			db.MarkItemsRead(model.MarkFilter{FeedID: &scope.feed11.Id, BeforeID: &id})
+			check(t, db, read, []string{
+				"item112", "item122",
+				"item211", "item012",
+			})
+		})
+	})
+
+	t.Run("folder, oldest first", func(t *testing.T) {
+		dbtest(t, func(t *testing.T, db storage.Storage) {
+			scope := testItemsSetup(db)
+			id := itemID(db, "item112")
+			db.MarkItemsRead(model.MarkFilter{
+				FolderID: &scope.folder1.Id, BeforeID: &id, OldestFirst: true,
+			})
+			check(t, db, read, []string{
+				"item111", "item112", "item122",
+				"item211", "item012",
+			})
+		})
+	})
+}
+
 func TestDeleteOldItems(t *testing.T) {
 	t.Run("keeps at least 50 items", func(t *testing.T) {
 		dbtest(t, func(t *testing.T, db storage.Storage) {

@@ -291,6 +291,15 @@ export default function ColumnItemView({
 
         <div className="flex-grow-1" />
 
+        <Tooltip label={t("mark_previous_read")}>
+          <button
+            type="button"
+            className="c-button-pill"
+            aria-label={t("mark_previous_read")}
+            onClick={() => itemList.markPreviousRead()}>
+            <Icon name="check-list" />
+          </button>
+        </Tooltip>
         <Tooltip label={t("previous_article")}>
           <button
             type="button"

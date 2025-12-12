@@ -258,6 +258,18 @@ func (s *PostgresStorage) MarkItemsRead(filter model.MarkFilter) bool {
 		FeedID:   filter.FeedID,
 		Before:   filter.Before,
 	}, false)
+	if filter.BeforeID != nil {
+		// newest first: listed before = newer; oldest first: listed before = older
+		compare := ">="
+		if filter.OldestFirst {
+			compare = "<="
+		}
+		args = append(args, *filter.BeforeID)
+		predicate += fmt.Sprintf(
+			" and (i.date, i.id) %s (select date, id from items where id = $%d)",
+			compare, len(args),
+		)
+	}
 	query := fmt.Sprintf(`
 		update items as i set status = %d
 		where %s and i.status != %d

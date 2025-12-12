@@ -128,8 +128,10 @@ export interface ItemMarkQuery {
   feed_id?: string;
   folder_id?: string;
   before?: number;
+  before_id?: number;
+  oldest_first?: boolean;
 
-  [key: string]: string | number | undefined;
+  [key: string]: string | number | boolean | undefined;
 }
 
 export interface SettingsUpdateData {
