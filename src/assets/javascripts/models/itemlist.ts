@@ -162,6 +162,7 @@ export const ItemListModel = createModel(
       items.value = [];
       hasMore.value = false;
       selectedId.value = null;
+      settings.values.feed.value = null;
       registry.refreshStats();
       return true;
     }
