@@ -211,6 +211,52 @@
   }
 }
 
+/* unread articles the ranker expects to be of little interest */
+.c-listitem.is-dimmed:not(:hover):not([aria-checked="true"]) {
+  opacity: 0.45;
+}
+
+/* thumbs in a list row: shown while hovering, always once rated or without a mouse */
+.c-rate {
+  display: inline-flex;
+  gap: 0.125rem;
+  opacity: 0;
+
+  &:has([aria-pressed="true"]),
+  .c-listitem:hover &,
+  .c-listitem[aria-checked="true"] & {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .c-rate {
+    opacity: 1;
+  }
+}
+
+.c-rate-button {
+  display: inline-flex;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: var(--bs-border-radius);
+  line-height: 1;
+  appearance: none;
+  color: inherit;
+  background: none;
+  opacity: 0.6;
+
+  &:hover,
+  &[aria-pressed="true"] {
+    opacity: 1;
+  }
+
+  & .c-icon {
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+}
+
 .c-listwrap {
   /* 2-column layout only: wrapper exists only around expandable rows */
   &:has(> .c-listitem[aria-checked="true"]) {

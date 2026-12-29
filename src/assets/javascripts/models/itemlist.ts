@@ -214,6 +214,31 @@ export const ItemListModel = createModel(
       return true;
     }
 
+    // Thumb up or down; the same thumb again takes the rating back.
+    async function rate(target: Item, rating: 1 | -1) {
+      const next = target.rating === rating ? 0 : rating;
+      const [err] = await to(api.items.rate(target.id, next));
+      if (err) {
+        onError?.(err, "fail_update_article");
+        return;
+      }
+      items.value = items.value.map(x => (x.id === target.id ? { ...x, rating: next } : x));
+      if (item.details.value?.id === target.id) {
+        item.details.value = { ...item.details.value, rating: next };
+      }
+
+      // a thumb down also gets the article out of the way
+      if (next === -1 && target.status === "unread") {
+        const [readErr] = await to(api.items.update(target.id, { status: "read" }));
+        if (readErr) return;
+        registry.adjustStats(target.feed_id, "unread", "read");
+        setStatus(target.id, "read");
+        if (item.details.value?.id === target.id) {
+          item.details.value = { ...item.details.value, status: "read" };
+        }
+      }
+    }
+
     function setStatus(id: number, status: ItemStatus) {
       items.value = items.value.map(i => (i.id === id ? { ...i, status } : i));
     }
@@ -293,6 +318,7 @@ export const ItemListModel = createModel(
       loadMore,
       markAllRead,
       markPreviousRead,
+      rate,
       setStatus,
     };
   },

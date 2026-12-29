@@ -76,6 +76,10 @@ type Item struct {
 	Date       time.Time  `json:"date"`
 	Status     ItemStatus `json:"status"`
 	MediaLinks MediaLinks `json:"media_links"`
+
+	// filled in by the server from the ranking, not stored with the item
+	Rating int      `json:"rating,omitempty"`
+	Score  *float64 `json:"score,omitempty"`
 }
 
 type ItemStatus int

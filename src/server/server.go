@@ -44,6 +44,7 @@ type Server struct {
 	Scheduler FeedScheduler
 	Auth      AuthProvider
 	Ingestor  FeedIngestor
+	Ranker    ItemRanker // optional
 
 	StaticFS fs.FS
 	Template *template.Template

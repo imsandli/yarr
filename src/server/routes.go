@@ -64,6 +64,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/items", secure(s.handleItemList))
 	mux.HandleFunc("/api/items/{id}", secure(s.handleItem))
 	mux.HandleFunc("/api/items/{id}/crawl", secure(s.handleItemCrawl))
+	mux.HandleFunc("/api/items/{id}/rating", secure(s.handleItemRating))
+	mux.HandleFunc("/api/ranker", secure(s.handleRanker))
 	mux.HandleFunc("/api/settings", secure(s.handleSettings))
 	mux.HandleFunc("/opml/import", secure(s.handleOPMLImport))
 	mux.HandleFunc("/opml/export", secure(s.handleOPMLExport))
@@ -322,7 +324,9 @@ func (s *Server) handleItem(w http.ResponseWriter, r *http.Request) {
 			item.MediaLinks[i].Description = sanitizer.Sanitize(item.Link, link.Description)
 		}
 
-		writeJSON(w, http.StatusOK, item)
+		marked := []model.Item{*item}
+		s.addItemMarks(r, marked)
+		writeJSON(w, http.StatusOK, marked[0])
 	case http.MethodPut:
 		var body ItemUpdateForm
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -332,6 +336,10 @@ func (s *Server) handleItem(w http.ResponseWriter, r *http.Request) {
 		}
 		if body.Status != nil {
 			s.db(r).UpdateItem(id, model.UpdateItemParams{Status: body.Status})
+			// read one by one means opened, unlike "mark all read"
+			if store := s.rankStore(r); store != nil && *body.Status == model.READ {
+				store.SetItemOpened(id)
+			}
 		}
 		w.WriteHeader(http.StatusOK)
 	default:
@@ -377,6 +385,7 @@ func (s *Server) handleItemList(w http.ResponseWriter, r *http.Request) {
 				items[i].Title = htmlutil.TruncateText(text, 140)
 			}
 		}
+		s.addItemMarks(r, items)
 		writeJSON(w, http.StatusOK, map[string]any{
 			"list":     items,
 			"has_more": hasMore,

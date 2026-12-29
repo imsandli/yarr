@@ -3,7 +3,7 @@ import type { Signal } from "@preact/signals";
 import type { RefObject } from "preact";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import api from "../api";
-import { scrollto, to } from "../utils";
+import { classNames, scrollto, to } from "../utils";
 import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
@@ -24,8 +24,45 @@ interface ColumnItemListProps {
   itemList: AppItemList;
 }
 
+// unread articles scored below this are dimmed
+const DIM_BELOW = 0.4;
+
+function isDimmed(item: Item) {
+  return (
+    item.status === "unread" &&
+    item.rating !== 1 &&
+    item.score !== undefined &&
+    item.score < DIM_BELOW
+  );
+}
+
+function RowRating({ item, onRate }: { item: Item; onRate: (item: Item, rating: 1 | -1) => void }) {
+  const { t } = useI18n();
+  const button = (rating: 1 | -1, name: "thumbs-up" | "thumbs-down", label: string) => (
+    <button
+      type="button"
+      className="c-rate-button"
+      title={label}
+      aria-label={label}
+      aria-pressed={item.rating === rating}
+      onClick={e => {
+        e.stopPropagation();
+        onRate(item, rating);
+      }}>
+      <Icon name={item.rating === rating ? `${name}-full` : name} />
+    </button>
+  );
+  return (
+    <span className="c-rate flex-shrink-0 ms-1">
+      {button(1, "thumbs-up", t("rate_up"))}
+      {button(-1, "thumbs-down", t("rate_down"))}
+    </span>
+  );
+}
+
 interface RowProps {
   item: Item;
+  onRate: (item: Item, rating: 1 | -1) => void;
   selected: Signal<number | null>;
   feedTitle?: string;
   language: string;
@@ -39,13 +76,15 @@ interface RowExpandableProps extends RowProps {
   scrollToActive: () => void;
 }
 
-function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
+function Row({ item, selected, feedTitle, language, rowRef, onRate }: RowProps) {
   const { t } = useI18n();
 
   return (
     <div
       ref={selected.value === item.id ? rowRef : undefined}
-      className="c-listitem d-flex flex-column user-select-none"
+      className={classNames("c-listitem d-flex flex-column user-select-none", {
+        "is-dimmed": isDimmed(item),
+      })}
       role="radio"
       aria-checked={selected.value === item.id}
       onClick={() => (selected.value = selected.value === item.id ? null : item.id)}>
@@ -59,6 +98,7 @@ function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
         <small className="flex-shrink-0">
           <RelativeTime val={item.date} locale={language} />
         </small>
+        <RowRating item={item} onRate={onRate} />
       </div>
       <div className="text-break line-clamp-3">{item.title || t("untitled")}</div>
     </div>
@@ -73,7 +113,9 @@ function RowExpandable(props: RowExpandableProps) {
     <div className="c-listwrap">
       <div
         ref={selected.value === item.id ? props.rowRef : undefined}
-        className="c-listitem d-flex flex-column user-select-none"
+        className={classNames("c-listitem d-flex flex-column user-select-none", {
+          "is-dimmed": isDimmed(item),
+        })}
         role="radio"
         aria-checked={selected.value === item.id}
         onClick={() => (selected.value = selected.value === item.id ? null : item.id)}>
@@ -83,9 +125,10 @@ function RowExpandable(props: RowExpandableProps) {
             name={item.status === "starred" ? "star-full" : "circle-full"}
             className={`indicator flex-shrink-0 me-1 ${item.status === "read" ? "is-hidden" : ""}`}
           />
-          <small>
+          <small className="flex-fill">
             <RelativeTime val={item.date} locale={props.language} />
           </small>
+          <RowRating item={item} onRate={props.onRate} />
         </div>
         <div className="text-break line-clamp-3">
           {item.title || t("untitled")}{" "}
@@ -418,6 +461,7 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
               selected={itemList.selectedId}
               feedTitle={registry.feedsById.value[item.feed_id]?.title}
               language={settings.values.language.value}
+              onRate={itemList.rate}
               itemList={itemList}
               registry={registry}
               settings={settings}
@@ -432,6 +476,7 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
               selected={itemList.selectedId}
               feedTitle={registry.feedsById.value[item.feed_id]?.title}
               language={settings.values.language.value}
+              onRate={itemList.rate}
               rowRef={selectedRef}
             />
           ),

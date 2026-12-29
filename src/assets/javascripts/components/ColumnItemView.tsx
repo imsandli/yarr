@@ -202,6 +202,26 @@ export default function ColumnItemView({
             <Icon name={item.status === "unread" ? "circle-full" : "circle"} />
           </button>
         </Tooltip>
+        <Tooltip label={t("rate_up")}>
+          <button
+            type="button"
+            className="c-button-pill"
+            aria-label={t("rate_up")}
+            aria-pressed={item.rating === 1}
+            onClick={() => itemList.rate(item, 1)}>
+            <Icon name={item.rating === 1 ? "thumbs-up-full" : "thumbs-up"} />
+          </button>
+        </Tooltip>
+        <Tooltip label={t("rate_down")}>
+          <button
+            type="button"
+            className="c-button-pill"
+            aria-label={t("rate_down")}
+            aria-pressed={item.rating === -1}
+            onClick={() => itemList.rate(item, -1)}>
+            <Icon name={item.rating === -1 ? "thumbs-down-full" : "thumbs-down"} />
+          </button>
+        </Tooltip>
 
         <Dropdown
           toggleClass="px-2"

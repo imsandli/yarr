@@ -36,6 +36,9 @@ func New(path string) (*SQLiteStorage, error) {
 	if err = migrate(db); err != nil {
 		return nil, err
 	}
+	if err = ensureRankSchema(db); err != nil {
+		return nil, err
+	}
 	return &SQLiteStorage{db: db}, nil
 }
 

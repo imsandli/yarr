@@ -34,6 +34,10 @@ export interface Item {
   date: string;
   status: ItemStatus;
   media_links: MediaLink[];
+  /** thumb rating: 1 up, -1 down; absent when not rated */
+  rating?: number;
+  /** 0..1, how likely the article is of interest; absent when not scored */
+  score?: number;
 }
 
 export interface Settings {

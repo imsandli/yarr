@@ -369,6 +369,26 @@
     "zh": "删除",
     "ru": "Удалить"
   },
+  "rate_up": {
+    "en": "More Like This",
+    "de": "Mehr davon",
+    "fr": "Plus d'articles comme celui-ci",
+    "es": "Más como este",
+    "ja": "こういう記事を増やす",
+    "pt": "Mais como este",
+    "zh": "多看此类",
+    "ru": "Больше такого"
+  },
+  "rate_down": {
+    "en": "Less Like This",
+    "de": "Weniger davon",
+    "fr": "Moins d'articles comme celui-ci",
+    "es": "Menos como este",
+    "ja": "こういう記事を減らす",
+    "pt": "Menos como este",
+    "zh": "少看此类",
+    "ru": "Меньше такого"
+  },
   "mark_starred": {
     "en": "Mark Starred",
     "de": "Als markiert kennzeichnen",

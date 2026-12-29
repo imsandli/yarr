@@ -132,6 +132,9 @@ export default {
     update(id: number, data: ItemUpdateData): Promise<Response> {
       return api("put", `./api/items/${id}`, { json: data });
     },
+    rate(id: number, rating: number): Promise<Response> {
+      return api("put", `./api/items/${id}/rating`, { json: { rating } });
+    },
     mark_read(query: ItemMarkQuery): Promise<Response> {
       return api("put", "./api/items", { query });
     },

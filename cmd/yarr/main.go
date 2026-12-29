@@ -15,6 +15,7 @@ import (
 	"github.com/nkanaev/yarr/src/assets"
 	"github.com/nkanaev/yarr/src/client"
 	"github.com/nkanaev/yarr/src/platform"
+	"github.com/nkanaev/yarr/src/ranker"
 	"github.com/nkanaev/yarr/src/server"
 	"github.com/nkanaev/yarr/src/storage"
 	"github.com/nkanaev/yarr/src/worker"
@@ -69,6 +70,7 @@ func main() {
 	platform.FixConsoleIfNeeded()
 
 	var addr, db, authfile, auth, certfile, keyfile, basepath, logfile, clientTimeout string
+	var embedURL, embedModel string
 	var ver, open bool
 
 	flag.CommandLine.SetOutput(os.Stdout)
@@ -120,6 +122,18 @@ func main() {
 		"client-timeout",
 		opt("YARR_CLIENT_TIMEOUT", "30s"),
 		"overall HTTP `timeout` for feed and site fetches, e.g. 120s or 2m\n(env: YARR_CLIENT_TIMEOUT)",
+	)
+	flag.StringVar(
+		&embedURL,
+		"embed-url",
+		opt("YARR_EMBED_URL", ""),
+		"`url` of an Ollama server; with -embed-model, articles are scored\nfrom the thumb ratings and the uninteresting ones are dimmed\n(env: YARR_EMBED_URL)",
+	)
+	flag.StringVar(
+		&embedModel,
+		"embed-model",
+		opt("YARR_EMBED_MODEL", ""),
+		"`name` of the embedding model on the Ollama server\n(env: YARR_EMBED_MODEL)",
 	)
 	flag.BoolVar(&ver, "version", false, "print version and exit")
 	flag.BoolVar(&open, "open", false, "open the server url in the default browser")
@@ -227,6 +241,17 @@ func main() {
 	srv.Storage = server.NewLocalStorage(store)
 	srv.Scheduler = wrk
 	srv.Ingestor = wrk
+
+	if embedURL != "" && embedModel != "" {
+		if rankStore, ok := store.(storage.RankStore); ok {
+			rnk := ranker.New(rankStore, ranker.NewOllamaEmbedder(embedURL, embedModel), embedModel)
+			srv.Ranker = rnk
+			rnk.Start()
+			log.Printf("ranking articles with %s at %s", embedModel, embedURL)
+		} else {
+			log.Print("ranking articles is not supported by this database")
+		}
+	}
 
 	log.Printf("starting server at %s", srv.GetAddr())
 	if open {
